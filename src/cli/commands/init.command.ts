@@ -1,7 +1,7 @@
 import os from 'os';
 import prompts from 'prompts';
 import { ConfigManager } from '../../config/ConfigManager';
-import { GitHubProviderConfig, LocalProviderConfig, SyncConfig } from '../../config/types';
+import { GitHubProviderConfig, GitLabProviderConfig, LocalProviderConfig, SyncConfig } from '../../config/types';
 import { ui } from '../../ui/UI';
 
 export async function initCommand(): Promise<void> {
@@ -36,33 +36,35 @@ export async function promptFullConfig(current?: SyncConfig): Promise<SyncConfig
 
   if (!machineName) return null;
 
+  const providerChoices = [
+    { title: 'GitHub (private repository)', description: 'Free private repos on GitHub.', value: 'github' },
+    { title: 'GitLab (private repository)', description: 'Free private repos on GitLab. Supports self-hosted.', value: 'gitlab' },
+    { title: 'Local folder', description: 'Point at a Dropbox, iCloud, or OneDrive folder.', value: 'local' },
+  ];
+
+  const currentIndex = providerChoices.findIndex((c) => c.value === current?.provider.type);
+
   const { providerType } = await prompts({
     type: 'select',
     name: 'providerType',
     message: 'Choose where to store your synced files:',
-    choices: [
-      {
-        title: 'GitHub (private repository)',
-        description: 'Best for developers. Free private repos on GitHub.',
-        value: 'github',
-      },
-      {
-        title: 'Local folder',
-        description: 'Point at a Dropbox, iCloud, or OneDrive folder you already sync.',
-        value: 'local',
-      },
-    ],
-    initial: current?.provider.type === 'local' ? 1 : 0,
+    choices: providerChoices,
+    initial: currentIndex >= 0 ? currentIndex : 0,
   });
 
   if (!providerType) return null;
 
   const currentGitHub = current?.provider.type === 'github' ? current.provider : undefined;
-  const currentLocal = current?.provider.type === 'local' ? current.provider : undefined;
+  const currentGitLab = current?.provider.type === 'gitlab' ? current.provider : undefined;
+  const currentLocal  = current?.provider.type === 'local'  ? current.provider : undefined;
 
-  return providerType === 'github'
-    ? collectGitHubConfig(machineName, currentGitHub)
-    : collectLocalConfig(machineName, currentLocal);
+  switch (providerType) {
+    case 'github': return collectGitHubConfig(machineName, currentGitHub);
+    case 'gitlab': return collectGitLabConfig(machineName, currentGitLab);
+    case 'local':  return collectLocalConfig(machineName, currentLocal);
+  }
+
+  return null;
 }
 
 async function collectGitHubConfig(
@@ -96,7 +98,56 @@ async function collectGitHubConfig(
   if (!answers.repo) return null;
 
   if (answers.token) {
-    await ConfigManager.saveGitHubToken(answers.token);
+    await ConfigManager.saveToken('githubToken', answers.token);
+    ui.info('Token saved to ~/.claude-sync/secrets.json (mode 600)');
+  }
+
+  return {
+    version: '1',
+    machineName,
+    provider: { type: 'github', repo: answers.repo, branch: answers.branch ?? 'main' },
+  };
+}
+
+async function collectGitLabConfig(
+  machineName: string,
+  current?: GitLabProviderConfig
+): Promise<SyncConfig | null> {
+  const answers = await prompts([
+    {
+      type: 'text',
+      name: 'host',
+      message: 'GitLab instance URL:',
+      initial: current?.host ?? 'https://gitlab.com',
+      validate: (value) => value.trim().length > 0 || 'Host cannot be empty.',
+    },
+    {
+      type: 'text',
+      name: 'project',
+      message: 'GitLab project path (e.g. "your-username/claude-sync-data"):',
+      initial: current?.project,
+      validate: (value) =>
+        /^[\w.-]+\/[\w.-]+$/.test(value) || 'Must be in "namespace/project" format.',
+    },
+    {
+      type: 'text',
+      name: 'branch',
+      message: 'Branch to use:',
+      initial: current?.branch ?? 'main',
+    },
+    {
+      type: 'password',
+      name: 'token',
+      message: current
+        ? 'GitLab personal access token (leave blank to keep existing):'
+        : 'GitLab personal access token (needs "api" scope):',
+    },
+  ]);
+
+  if (!answers.project) return null;
+
+  if (answers.token) {
+    await ConfigManager.saveToken('gitlabToken', answers.token);
     ui.info('Token saved to ~/.claude-sync/secrets.json (mode 600)');
   }
 
@@ -104,8 +155,9 @@ async function collectGitHubConfig(
     version: '1',
     machineName,
     provider: {
-      type: 'github',
-      repo: answers.repo,
+      type: 'gitlab',
+      host: answers.host ?? 'https://gitlab.com',
+      project: answers.project,
       branch: answers.branch ?? 'main',
     },
   };
@@ -132,9 +184,6 @@ async function collectLocalConfig(
   return {
     version: '1',
     machineName,
-    provider: {
-      type: 'local',
-      path: resolvedPath,
-    },
+    provider: { type: 'local', path: resolvedPath },
   };
 }

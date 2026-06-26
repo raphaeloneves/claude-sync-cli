@@ -29,23 +29,26 @@ export class ConfigManager {
     return fs.pathExists(CONFIG_FILE);
   }
 
-  static async loadGitHubToken(): Promise<string | undefined> {
-    if (process.env.CLAUDE_SYNC_GITHUB_TOKEN) {
-      return process.env.CLAUDE_SYNC_GITHUB_TOKEN;
+  static async loadToken(secretKey: string, envVar: string): Promise<string | undefined> {
+    if (process.env[envVar]) {
+      return process.env[envVar];
     }
 
     const secretsExist = await fs.pathExists(SECRETS_FILE);
     if (secretsExist) {
       const secrets = await fs.readJson(SECRETS_FILE);
-      return secrets.githubToken as string | undefined;
+      return secrets[secretKey] as string | undefined;
     }
 
     return undefined;
   }
 
-  static async saveGitHubToken(token: string): Promise<void> {
+  static async saveToken(secretKey: string, token: string): Promise<void> {
     await fs.ensureDir(CONFIG_DIR);
-    await fs.writeJson(SECRETS_FILE, { githubToken: token }, { spaces: 2 });
+    const existing = (await fs.pathExists(SECRETS_FILE))
+      ? await fs.readJson(SECRETS_FILE)
+      : {};
+    await fs.writeJson(SECRETS_FILE, { ...existing, [secretKey]: token }, { spaces: 2 });
     await fs.chmod(SECRETS_FILE, 0o600);
   }
 

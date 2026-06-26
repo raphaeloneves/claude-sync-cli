@@ -1,5 +1,10 @@
 # claude-sync
 
+[![npm version](https://img.shields.io/npm/v/claude-sync-cli)](https://www.npmjs.com/package/claude-sync-cli)
+[![npm downloads](https://img.shields.io/npm/dm/claude-sync-cli)](https://www.npmjs.com/package/claude-sync-cli)
+[![license](https://img.shields.io/npm/l/claude-sync-cli)](https://github.com/raphaeloneves/claude-sync-cli/blob/main/LICENSE)
+[![node](https://img.shields.io/node/v/claude-sync-cli)](https://www.npmjs.com/package/claude-sync-cli)
+
 Sync your Claude Code setup across machines — memories, sessions, tasks, plans, skills, and settings.
 
 Claude Code stores everything locally. Switch machines and you lose your project context, conversation history, and muscle memory. `claude-sync` fixes that by pushing everything to a backend of your choice and pulling it back on any other machine.

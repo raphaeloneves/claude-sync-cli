@@ -13,7 +13,7 @@ const program = new Command();
 program
   .name('claude-sync')
   .description('Sync Claude Code projects and settings across devices')
-  .version('1.0.0');
+  .version('1.1.0');
 
 program
   .command('init')

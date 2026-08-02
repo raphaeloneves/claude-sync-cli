@@ -1,3 +1,4 @@
+import fs from 'fs-extra';
 import { ConfigManager } from '../../config/ConfigManager';
 import { ui } from '../../ui/UI';
 
@@ -27,6 +28,8 @@ export async function showCommand(): Promise<void> {
     ui.field('Token', hasToken ? 'set' : 'not set');
   } else if (config.provider.type === 'local') {
     ui.field('Path', config.provider.path);
+    const exists = await fs.pathExists(config.provider.path);
+    ui.field('Exists', exists ? 'yes' : 'no');
   }
 
   console.log();

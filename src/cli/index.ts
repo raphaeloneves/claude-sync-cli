@@ -7,6 +7,7 @@ import { pushCommand } from './commands/push.command';
 import { pullCommand } from './commands/pull.command';
 import { editCommand } from './commands/edit.command';
 import { removeCommand } from './commands/remove.command';
+import { showCommand } from './commands/show.command';
 
 const program = new Command();
 
@@ -39,6 +40,11 @@ program
   .command('remove')
   .description('Remove the claude-sync connection from this machine')
   .action(removeCommand);
+
+program
+  .command('show')
+  .description('Show the sync provider configured on this machine')
+  .action(showCommand);
 
 program.on('command:*', ([unknown]) => {
   ui.error(`Unknown command: ${unknown}`);

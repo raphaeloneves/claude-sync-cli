@@ -32,7 +32,7 @@ Claude Code stores everything locally. Switch machines and you lose your project
 ## Install
 
 ```bash
-npm install -g claude-sync
+npm install -g claude-sync-cli
 ```
 
 ---
@@ -64,6 +64,7 @@ claude-sync init     Set up claude-sync on this machine
 claude-sync push     Upload local Claude files to your provider
 claude-sync pull     Download and restore files from your provider
 claude-sync edit     Change the provider or machine name
+claude-sync show     Show the provider configured on this machine
 claude-sync remove   Disconnect this machine (remote files are not deleted)
 ```
 
@@ -85,6 +86,20 @@ Token:      stored at ~/.claude-sync/secrets.json (mode 600)
 ```
 
 Files from multiple machines accumulate — pushing from machine A won't overwrite machine B's files.
+
+### GitLab
+
+Uses a private GitLab project, on gitlab.com or a self-hosted instance. Every push is a commit.
+
+You'll need a [personal access token](https://gitlab.com/-/user_settings/personal_access_tokens) with `api` scope. Create the project with a README so the branch exists before your first push.
+
+```
+Provider:   gitlab
+Host:       https://gitlab.com
+Project:    your-username/claude-sync-data
+Branch:     main
+Token:      stored at ~/.claude-sync/secrets.json (mode 600)
+```
 
 ### Local folder
 
@@ -109,8 +124,8 @@ Claude Code stores project data using the full local path as a key (e.g. `/Users
 
 ## Security
 
-- Your GitHub token is stored in `~/.claude-sync/secrets.json` with permissions `600` (owner read/write only)
-- Alternatively, set `CLAUDE_SYNC_GITHUB_TOKEN` as an environment variable — the file is never written in that case
+- Your GitHub or GitLab token is stored in `~/.claude-sync/secrets.json` with permissions `600` (owner read/write only)
+- Alternatively, set `CLAUDE_SYNC_GITHUB_TOKEN` or `CLAUDE_SYNC_GITLAB_TOKEN` as an environment variable and leave the token prompt blank, so the token is not written to disk
 - For the local provider, security is whatever your sync tool provides
 - `claude-sync` never sends data anywhere except the provider you configure
 

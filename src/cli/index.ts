@@ -9,12 +9,15 @@ import { editCommand } from './commands/edit.command';
 import { removeCommand } from './commands/remove.command';
 import { showCommand } from './commands/show.command';
 
+// Resolves to the package root from both src/cli and dist/cli.
+const { version } = require('../../package.json');
+
 const program = new Command();
 
 program
   .name('claude-sync')
   .description('Sync Claude Code projects and settings across devices')
-  .version('1.1.0');
+  .version(version);
 
 program
   .command('init')
